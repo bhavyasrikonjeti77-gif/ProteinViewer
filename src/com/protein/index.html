@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>3D Protein Viewer</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background:#0d0d1a; color:#e0e0f0; font-family:sans-serif; overflow:hidden; }
+    #controls {
+      display:flex; gap:12px; align-items:center;
+      padding:12px 20px; background:#13132a; border-bottom:1px solid #2a2a4a;
+    }
+    #controls h2 { font-size:15px; font-weight:500; color:#9090c0; }
+    input { padding:6px 10px; border-radius:6px; border:1px solid #3a3a5a;
+            background:#1e1e38; color:#e0e0f0; font-size:13px; width:90px; }
+    button { padding:6px 16px; border-radius:6px; border:none;
+             background:#4c6ef5; color:#fff; cursor:pointer; font-size:13px; }
+    button:hover { background:#6685ff; }
+    #status { font-size:12px; color:#7070aa; }
+    canvas { display:block; cursor:grab; }
+    canvas:active { cursor:grabbing; }
+    #legend { position:absolute; top:58px; right:16px;
+              background:rgba(15,15,35,0.9); padding:10px 14px;
+              border-radius:8px; font-size:12px; }
+    #legend h4 { color:#9090c0; margin-bottom:6px; font-weight:500; }
+    .leg { display:flex; align-items:center; gap:6px; margin:3px 0; color:#c0c0e0; }
+    .dot { width:10px; height:10px; border-radius:50%; }
+    #hint { position:absolute; bottom:16px; left:16px;
+            font-size:11px; color:#4a4a7a; line-height:1.9; }
+  </style>
+</head>
+<body>
+<div id="controls">
+  <h2>Protein Viewer</h2>
+  <input id="pdbInput" type="text" value="1HHO" placeholder="PDB ID" />
+  <button onclick="loadProtein()">Load</button>
+  <span id="status">Enter a PDB ID and click Load</span>
+</div>
+<canvas id="canvas"></canvas>
+<div id="legend"><h4>Chains</h4><div id="legend-items"></div></div>
+<div id="hint">Drag to rotate &nbsp;|&nbsp; Scroll to zoom<br>Try: 1HHO · 6LU7 · 1BNA · 4HHB</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const statusEl = document.getElementById('status');
+const legendEl = document.getElementById('legend-items');
+const COLORS = ['#4c9eff','#ff7043','#66bb6a','#ffa726','#ab47bc','#26c6da','#ef5350','#8d6e63'];
+let atoms = [], chainColors = {}, rotX = 0, rotY = 0, zoom = 1;
+let dragging = false, lastMX = 0, lastMY = 0;
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight - document.getElementById('controls').offsetHeight;
+}
+window.addEventListener('resize', () => { resize(); draw(); });
+canvas.addEventListener('mousedown', e => { dragging=true; lastMX=e.clientX; lastMY=e.clientY; });
+canvas.addEventListener('mouseup', () => dragging=false);
+canvas.addEventListener('mouseleave', () => dragging=false);
+canvas.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  rotY += (e.clientX-lastMX)*0.4; rotX += (e.clientY-lastMY)*0.4;
+  lastMX=e.clientX; lastMY=e.clientY; draw();
+});
+canvas.addEventListener('wheel', e => {
+  zoom *= e.deltaY > 0 ? 0.93 : 1.07;
+  zoom = Math.max(0.1, Math.min(zoom, 10)); draw();
+}, {passive:true});
+
+async function loadProtein() {
+  const id = document.getElementById('pdbInput').value.trim();
+  if (!id) return;
+  statusEl.textContent = 'Loading ' + id.toUpperCase() + '...';
+  atoms = []; chainColors = {}; draw();
+  try {
+    const res = await fetch('/api/protein?id=' + id);
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    const chains = [...new Set(data.atoms.map(a => a.c))];
+    chains.forEach((ch, i) => chainColors[ch] = COLORS[i % COLORS.length]);
+    atoms = data.atoms;
+    zoom=1; rotX=0; rotY=0;
+    statusEl.textContent = data.pdbId + ' — ' + data.count + ' atoms';
+    legendEl.innerHTML = chains.map(ch =>
+      `<div class="leg"><div class="dot" style="background:${chainColors[ch]}"></div>Chain ${ch}</div>`
+    ).join('');
+    draw();
+  } catch(e) { statusEl.textContent = 'Error: ' + e.message; }
+}
+
+function draw() {
+  resize();
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (!atoms.length) {
+    ctx.fillStyle='#3a3a6a'; ctx.font='15px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('No protein loaded', canvas.width/2, canvas.height/2); return;
+  }
+  let cx=0, cy=0, cz=0;
+  for (const a of atoms) { cx+=a.x; cy+=a.y; cz+=a.z; }
+  cx/=atoms.length; cy/=atoms.length; cz/=atoms.length;
+  const cosX=Math.cos(rotX*Math.PI/180), sinX=Math.sin(rotX*Math.PI/180);
+  const cosY=Math.cos(rotY*Math.PI/180), sinY=Math.sin(rotY*Math.PI/180);
+  const proj = atoms.map(a => {
+    let dx=a.x-cx, dy=a.y-cy, dz=a.z-cz;
+    let dx2= dx*cosY+dz*sinY, dz2=-dx*sinY+dz*cosY;
+    let dy2= dy*cosX-dz2*sinX, dz3=dy*sinX+dz2*cosX;
+    return { px: canvas.width/2+dx2*zoom*3, py: canvas.height/2-dy2*zoom*3,
+             depth:dz3, color:chainColors[a.c]||'#fff' };
+  });
+  proj.sort((a,b)=>a.depth-b.depth);
+  for (const a of proj) {
+    ctx.fillStyle=a.color; ctx.beginPath();
+    ctx.arc(a.px, a.py, 2, 0, Math.PI*2); ctx.fill();
+  }
+}
+resize(); draw();
+</script>
+</body>
+</html>
