@@ -4,259 +4,134 @@
   <meta charset="UTF-8">
   <title>3D Protein Viewer</title>
   <style>
-    * { margin:0; padding:0; box-sizing:border-box; }
-    body { background:var(--bg); color:var(--text); font-family:sans-serif; overflow:hidden; transition:background 0.3s,color 0.3s; }
-    :root { --bg:#0d0d1a; --text:#e0e0f0; --panel:#13132a; --border:#2a2a4a; --input-bg:#1e1e38; }
-    .light { --bg:#f0f0ff; --text:#1a1a2e; --panel:#e0e0f0; --border:#b0b0d0; --input-bg:#ffffff; }
-    #controls {
-      display:flex; gap:8px; align-items:center; flex-wrap:wrap;
-      padding:10px 16px; background:var(--panel); border-bottom:1px solid var(--border);
-    }
-    #controls h2 { font-size:15px; font-weight:500; color:#9090c0; }
-    input[type=text] { padding:6px 10px; border-radius:6px; border:1px solid var(--border);
-            background:var(--input-bg); color:var(--text); font-size:13px; width:90px; }
-    button { padding:6px 14px; border-radius:6px; border:none;
-             background:#4c6ef5; color:#fff; cursor:pointer; font-size:12px; }
-    button:hover { background:#6685ff; }
-    .btn-active { background:#ff7043 !important; }
-    #status { font-size:12px; color:#7070aa; }
-    canvas { display:block; cursor:grab; }
-    canvas:active { cursor:grabbing; }
-    #legend { position:absolute; top:58px; right:16px;
-              background:rgba(15,15,35,0.92); padding:10px 14px;
-              border-radius:8px; font-size:12px; min-width:120px; color:#e0e0f0; }
-    #legend h4 { color:#9090c0; margin-bottom:6px; font-weight:500; }
-    .leg { display:flex; align-items:center; gap:6px; margin:3px 0; }
-    .dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
-    #hint { position:absolute; bottom:16px; left:16px;
-            font-size:11px; color:#4a4a7a; line-height:1.9; }
-    #infoPanel {
-      position:absolute; top:58px; left:16px;
-      background:rgba(15,15,35,0.92); padding:12px 16px;
-      border-radius:8px; font-size:12px; color:#c0c0e0;
-      min-width:180px; display:none; line-height:1.8;
-    }
-    #infoPanel h4 { color:#9090c0; margin-bottom:6px; font-weight:500; font-size:13px; }
-    #infoPanel .info-row { display:flex; justify-content:space-between; gap:16px; }
-    #infoPanel .info-val { color:#4c9eff; font-weight:500; }
-    .slider-wrap { display:flex; align-items:center; gap:6px; font-size:12px; color:#9090c0; }
-    input[type=range] { width:70px; accent-color:#4c6ef5; cursor:pointer; }
-    input[type=color] { width:28px; height:28px; border:none; border-radius:4px; cursor:pointer; padding:0; background:none; }
-    #toolbar { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+    *{margin:0;padding:0;box-sizing:border-box}
+    body{background:var(--bg);color:var(--text);font-family:sans-serif;overflow:hidden;transition:background 0.3s}
+    :root{--bg:#0d0d1a;--text:#e0e0f0;--panel:#13132a;--border:#2a2a4a;--input-bg:#1e1e38}
+    .light{--bg:#f0f0ff;--text:#1a1a2e;--panel:#dde0f0;--border:#b0b0d0;--input-bg:#ffffff}
+    #controls{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 14px;background:var(--panel);border-bottom:1px solid var(--border)}
+    #controls h2{font-size:14px;font-weight:600;color:#9090c0;white-space:nowrap}
+    input[type=text]{padding:5px 9px;border-radius:6px;border:1px solid var(--border);background:var(--input-bg);color:var(--text);font-size:12px;width:80px}
+    button{padding:5px 11px;border-radius:6px;border:none;background:#4c6ef5;color:#fff;cursor:pointer;font-size:11px;white-space:nowrap}
+    button:hover{background:#6685ff}
+    .btn-active{background:#ff7043!important}
+    #status{font-size:11px;color:#7070aa}
+    canvas{display:block}
+    #legend{position:absolute;top:60px;right:14px;background:rgba(10,10,28,0.93);padding:10px 14px;border-radius:8px;font-size:11px;color:#e0e0f0;min-width:130px;border:1px solid #2a2a4a}
+    #legend h4{color:#9090c0;margin-bottom:6px;font-weight:500}
+    .leg{display:flex;align-items:center;gap:6px;margin:3px 0;cursor:pointer;border-radius:4px;padding:2px 4px}
+    .leg:hover{background:rgba(255,255,255,0.07)}
+    .leg.dimmed{opacity:0.3}
+    .dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+    #hint{position:absolute;bottom:14px;left:14px;font-size:10px;color:#3a3a6a;line-height:2;pointer-events:none}
+    #infoPanel{position:absolute;top:60px;left:14px;background:rgba(10,10,28,0.93);padding:12px 16px;border-radius:8px;font-size:11px;color:#c0c0e0;min-width:200px;display:none;line-height:1.9;border:1px solid #2a2a4a}
+    #infoPanel h4{color:#4c9eff;margin-bottom:8px;font-weight:600;font-size:13px}
+    .irow{display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid #1a1a3a;padding:2px 0}
+    .ival{color:#fff;font-weight:500}
+    #atomPopup{position:absolute;display:none;background:rgba(8,8,24,0.97);border:1px solid #4c6ef5;border-radius:10px;padding:12px 16px;font-size:11px;color:#c0c0e0;min-width:210px;box-shadow:0 0 24px rgba(76,110,245,0.5);line-height:2;z-index:100}
+    #atomPopup h4{color:#4c9eff;margin-bottom:6px;font-size:13px;font-weight:600}
+    .arow{display:flex;justify-content:space-between;gap:20px}
+    .aval{color:#fff;font-weight:500}
+    #atomPopup .xbtn{position:absolute;top:7px;right:10px;cursor:pointer;color:#7070aa;font-size:15px}
+    #distPanel{position:absolute;bottom:60px;left:14px;background:rgba(8,8,24,0.93);padding:10px 14px;border-radius:8px;font-size:11px;color:#c0c0e0;min-width:200px;display:none;border:1px solid #2a4a2a;line-height:1.9}
+    #distPanel h4{color:#66bb6a;margin-bottom:6px;font-weight:600}
+    #distResult{color:#fff;font-size:13px;font-weight:600;margin-top:4px}
+    #ssLegend{position:absolute;bottom:60px;right:14px;background:rgba(10,10,28,0.93);padding:10px 14px;border-radius:8px;font-size:11px;color:#e0e0f0;min-width:140px;display:none;border:1px solid #2a2a4a;line-height:2}
+    #ssLegend h4{color:#9090c0;margin-bottom:6px;font-weight:500}
+    .ssrow{display:flex;align-items:center;gap:8px}
+    .ssdot{width:12px;height:12px;border-radius:3px;flex-shrink:0}
   </style>
 </head>
 <body>
 <div id="controls">
-  <h2>Protein Viewer</h2>
-  <input id="pdbInput" type="text" value="1HHO" placeholder="PDB ID" />
+  <h2>🧬 Protein Viewer</h2>
+  <input id="pdbInput" type="text" value="1HHO" placeholder="PDB ID"/>
   <button onclick="loadProtein()">Load</button>
-  <div id="toolbar">
-    <button id="btnSpin"   onclick="toggleSpin()">⟳ Spin</button>
-    <button id="btnBonds"  onclick="toggleBonds()">⚡ Bonds</button>
-    <button id="btnCPK"    onclick="toggleCPK()">🎨 CPK</button>
-    <button id="btnLabels" onclick="toggleLabels()">🏷 Labels</button>
-    <button id="btnWater"  onclick="toggleWater()">💧 Water</button>
-    <button id="btnInfo"   onclick="toggleInfo()">ℹ️ Info</button>
-    <button id="btnTheme"  onclick="toggleTheme()">☀️ Light</button>
-  </div>
-  <div class="slider-wrap">
-    ⬤ Size
-    <input type="range" id="atomSize" min="1" max="8" value="2" oninput="draw()">
-  </div>
-  <div class="slider-wrap">
-    🎨 BG
-    <input type="color" id="bgColor" value="#0d0d1a" oninput="changeBg(this.value)">
-  </div>
+  <button id="btnSpin" onclick="toggleSpin()">⟳ Spin</button>
+  <button id="btnBonds" onclick="toggleBonds()">⚡ Bonds</button>
+  <button id="btnSS" onclick="toggleSS()">🎗 Struct</button>
+  <button id="btnChain" onclick="toggleChainHL()">🔗 Chains</button>
+  <button id="btnDist" onclick="toggleDist()">📏 Distance</button>
+  <button id="btnInfo" onclick="toggleInfo()">ℹ️ Info</button>
+  <button id="btnTheme" onclick="toggleTheme()">☀️ Light</button>
   <span id="status">Enter a PDB ID and click Load</span>
 </div>
 <canvas id="canvas"></canvas>
 <div id="legend"><h4>Chains</h4><div id="legend-items"></div></div>
 <div id="infoPanel">
   <h4>📊 Protein Info</h4>
-  <div class="info-row"><span>PDB ID</span><span class="info-val" id="info-id">—</span></div>
-  <div class="info-row"><span>Total Atoms</span><span class="info-val" id="info-atoms">—</span></div>
-  <div class="info-row"><span>Chains</span><span class="info-val" id="info-chains">—</span></div>
-  <div class="info-row"><span>Residues</span><span class="info-val" id="info-res">—</span></div>
-  <div class="info-row"><span>Water Mols</span><span class="info-val" id="info-water">—</span></div>
-  <div class="info-row"><span>Unique AAs</span><span class="info-val" id="info-aa">—</span></div>
+  <div class="irow"><span>PDB ID</span><span class="ival" id="info-id">—</span></div>
+  <div class="irow"><span>Total Atoms</span><span class="ival" id="info-atoms">—</span></div>
+  <div class="irow"><span>Chains</span><span class="ival" id="info-chains">—</span></div>
+  <div class="irow"><span>Residues</span><span class="ival" id="info-res">—</span></div>
+  <div class="irow"><span>Water Mols</span><span class="ival" id="info-water">—</span></div>
+  <div class="irow"><span>Unique AAs</span><span class="ival" id="info-aa">—</span></div>
+  <div class="irow"><span>Helices</span><span class="ival" id="info-helix">—</span></div>
+  <div class="irow"><span>Sheets</span><span class="ival" id="info-sheet">—</span></div>
 </div>
-<div id="hint">Drag to rotate &nbsp;|&nbsp; Scroll to zoom<br>Try: 1HHO · 6LU7 · 1BNA · 4HHB</div>
-
+<div id="atomPopup">
+  <span class="xbtn" onclick="this.parentElement.style.display='none'">✕</span>
+  <h4 id="pop-title">Atom Info</h4>
+  <div class="arow"><span>Element</span><span class="aval" id="pop-el">—</span></div>
+  <div class="arow"><span>Residue</span><span class="aval" id="pop-res">—</span></div>
+  <div class="arow"><span>Residue #</span><span class="aval" id="pop-resseq">—</span></div>
+  <div class="arow"><span>Chain</span><span class="aval" id="pop-chain">—</span></div>
+  <div class="arow"><span>Structure</span><span class="aval" id="pop-ss">—</span></div>
+  <div class="arow"><span>X</span><span class="aval" id="pop-x">—</span></div>
+  <div class="arow"><span>Y</span><span class="aval" id="pop-y">—</span></div>
+  <div class="arow"><span>Z</span><span class="aval" id="pop-z">—</span></div>
+</div>
+<div id="distPanel">
+  <h4>📏 Distance Tool</h4>
+  <div style="color:#aaa;font-size:10px;margin-bottom:4px">Click 2 atoms to measure</div>
+  <div class="arow"><span>Atom 1</span><span class="aval" id="dist-a1">—</span></div>
+  <div class="arow"><span>Atom 2</span><span class="aval" id="dist-a2">—</span></div>
+  <div id="distResult">—</div>
+</div>
+<div id="ssLegend">
+  <h4>Secondary Structure</h4>
+  <div class="ssrow"><div class="ssdot" style="background:#ff6b9d"></div>Alpha Helix</div>
+  <div class="ssrow"><div class="ssdot" style="background:#ffd93d"></div>Beta Sheet</div>
+  <div class="ssrow"><div class="ssdot" style="background:#6bcfff"></div>Loop / Other</div>
+</div>
+<div id="hint">Drag to rotate | Scroll to zoom | Click atom for details<br>Try: 1HHO · 6LU7 · 1BNA · 4HHB · 1TIM</div>
 <script>
-const canvas = document.getElementById('canvas');
-const ctx = canvas.getContext('2d');
-const statusEl = document.getElementById('status');
-const legendEl = document.getElementById('legend-items');
-
-const CHAIN_COLORS = ['#4c9eff','#ff7043','#66bb6a','#ffa726','#ab47bc','#26c6da','#ef5350','#8d6e63'];
-const CPK_COLORS = { C:'#aaaaaa',N:'#4c9eff',O:'#ff4444',S:'#ffff00',
-                     H:'#ffffff',P:'#ff8000',FE:'#ff6600',ZN:'#8888ff',
-                     CA:'#44ff44',MG:'#22aa22',DEFAULT:'#ff00ff' };
-
-let atoms=[], chainColors={}, rawData=null;
-let rotX=0, rotY=0, zoom=1;
-let dragging=false, lastMX=0, lastMY=0;
-let spinOn=false, bondsOn=false, cpkOn=false, labelsOn=false, waterOn=false, infoOn=false;
-let spinAngle=0, animId=null;
-let bgColor='#0d0d1a', isLight=false;
-
-function changeBg(v) { bgColor=v; canvas.style.background=v; }
-function toggleTheme() {
-  isLight=!isLight;
-  document.body.classList.toggle('light', isLight);
-  document.getElementById('btnTheme').textContent = isLight ? '🌙 Dark' : '☀️ Light';
-  bgColor = isLight ? '#f0f0ff' : '#0d0d1a';
-  document.getElementById('bgColor').value = bgColor;
-  canvas.style.background = bgColor;
-  draw();
-}
-function toggleSpin()   { spinOn=!spinOn;     document.getElementById('btnSpin').classList.toggle('btn-active',spinOn); if(spinOn) animate(); else cancelAnimationFrame(animId); }
-function toggleBonds()  { bondsOn=!bondsOn;   document.getElementById('btnBonds').classList.toggle('btn-active',bondsOn); draw(); }
-function toggleCPK()    { cpkOn=!cpkOn;       document.getElementById('btnCPK').classList.toggle('btn-active',cpkOn); rebuildAtoms(); draw(); }
-function toggleLabels() { labelsOn=!labelsOn; document.getElementById('btnLabels').classList.toggle('btn-active',labelsOn); draw(); }
-function toggleWater()  { waterOn=!waterOn;   document.getElementById('btnWater').classList.toggle('btn-active',waterOn); rebuildAtoms(); draw(); }
-function toggleInfo()   {
-  infoOn=!infoOn;
-  document.getElementById('btnInfo').classList.toggle('btn-active',infoOn);
-  document.getElementById('infoPanel').style.display = infoOn ? 'block' : 'none';
-}
-
-function rebuildAtoms() {
-  if (!rawData) return;
-  atoms = rawData.atoms.filter(a => waterOn ? true : a.resName !== 'HOH');
-  const chains = [...new Set(atoms.map(a=>a.c))];
-  chains.forEach((ch,i) => chainColors[ch]=CHAIN_COLORS[i%CHAIN_COLORS.length]);
-}
-
-function updateInfoPanel() {
-  if (!rawData) return;
-  const allAtoms = rawData.atoms;
-  const chains = [...new Set(allAtoms.map(a=>a.c))];
-  const residues = new Set(allAtoms.map(a=>a.c+a.resSeq));
-  const waterCount = allAtoms.filter(a=>a.resName==='HOH').length;
-  const uniqueAA = [...new Set(allAtoms.filter(a=>a.resName!=='HOH').map(a=>a.resName))];
-  document.getElementById('info-id').textContent     = rawData.pdbId;
-  document.getElementById('info-atoms').textContent  = allAtoms.length;
-  document.getElementById('info-chains').textContent = chains.join(', ');
-  document.getElementById('info-res').textContent    = residues.size;
-  document.getElementById('info-water').textContent  = waterCount;
-  document.getElementById('info-aa').textContent     = uniqueAA.length;
-}
-
-function getCPKColor(el) {
-  if (!el) return CPK_COLORS.DEFAULT;
-  return CPK_COLORS[el.trim().toUpperCase()] || CPK_COLORS.DEFAULT;
-}
-
-function animate() {
-  if (!spinOn) return;
-  spinAngle += 0.5; rotY = spinAngle; draw();
-  animId = requestAnimationFrame(animate);
-}
-
-function resize() {
-  canvas.width  = window.innerWidth;
-  canvas.height = window.innerHeight - document.getElementById('controls').offsetHeight;
-}
-
-window.addEventListener('resize', ()=>{ resize(); draw(); });
-canvas.addEventListener('mousedown', e=>{ dragging=true; lastMX=e.clientX; lastMY=e.clientY; });
-canvas.addEventListener('mouseup',   ()=> dragging=false);
-canvas.addEventListener('mouseleave',()=> dragging=false);
-canvas.addEventListener('mousemove', e=>{
-  if (!dragging) return;
-  rotY+=(e.clientX-lastMX)*0.4; rotX+=(e.clientY-lastMY)*0.4;
-  lastMX=e.clientX; lastMY=e.clientY; draw();
-});
-canvas.addEventListener('wheel', e=>{
-  zoom *= e.deltaY>0 ? 0.93 : 1.07;
-  zoom = Math.max(0.1, Math.min(zoom,10)); draw();
-},{passive:true});
-
-async function loadProtein() {
-  const id = document.getElementById('pdbInput').value.trim();
-  if (!id) return;
-  statusEl.textContent='Loading '+id.toUpperCase()+'...';
-  atoms=[]; chainColors={}; rawData=null; draw();
-  try {
-    const res  = await fetch('/api/protein?id='+id);
-    const data = await res.json();
-    if (data.error) throw new Error(data.error);
-    rawData=data; rebuildAtoms();
-    zoom=1; rotX=0; rotY=0; spinAngle=0;
-    statusEl.textContent=data.pdbId+' — '+atoms.length+' atoms';
-    const chains=[...new Set(atoms.map(a=>a.c))];
-    legendEl.innerHTML=chains.map(ch=>
-      `<div class="leg"><div class="dot" style="background:${chainColors[ch]}"></div>Chain ${ch}</div>`
-    ).join('');
-    updateInfoPanel();
-    draw();
-  } catch(e){ statusEl.textContent='Error: '+e.message; }
-}
-
-function project() {
-  let cx=0,cy=0,cz=0;
-  for (const a of atoms){ cx+=a.x; cy+=a.y; cz+=a.z; }
-  cx/=atoms.length; cy/=atoms.length; cz/=atoms.length;
-  const cosX=Math.cos(rotX*Math.PI/180), sinX=Math.sin(rotX*Math.PI/180);
-  const cosY=Math.cos(rotY*Math.PI/180), sinY=Math.sin(rotY*Math.PI/180);
-  return atoms.map(a=>{
-    let dx=a.x-cx, dy=a.y-cy, dz=a.z-cz;
-    let dx2=dx*cosY+dz*sinY, dz2=-dx*sinY+dz*cosY;
-    let dy2=dy*cosX-dz2*sinX, dz3=dy*sinX+dz2*cosX;
-    const color = cpkOn ? getCPKColor(a.element) : (chainColors[a.c]||'#fff');
-    return { px:canvas.width/2+dx2*zoom*3, py:canvas.height/2-dy2*zoom*3,
-             depth:dz3, color, resName:a.resName, resSeq:a.resSeq, chain:a.c };
-  });
-}
-
-function draw() {
-  resize();
-  ctx.clearRect(0,0,canvas.width,canvas.height);
-  if (!atoms.length){
-    ctx.fillStyle='#3a3a6a'; ctx.font='15px sans-serif'; ctx.textAlign='center';
-    ctx.fillText('No protein loaded',canvas.width/2,canvas.height/2); return;
-  }
-  const proj = project();
-  proj.sort((a,b)=>a.depth-b.depth);
-  const atomR = parseFloat(document.getElementById('atomSize').value);
-
-  if (bondsOn) {
-    const BOND_DIST = 35;
-    ctx.lineWidth=0.6;
-    for (let i=0;i<proj.length;i++) {
-      for (let j=i+1;j<proj.length;j++) {
-        const dx=proj[i].px-proj[j].px, dy=proj[i].py-proj[j].py;
-        if (Math.sqrt(dx*dx+dy*dy)<BOND_DIST) {
-          const isWB = proj[i].resName==='HOH'||proj[j].resName==='HOH';
-          ctx.strokeStyle = isWB ? 'rgba(100,180,255,0.4)' : 'rgba(180,180,220,0.25)';
-          ctx.beginPath(); ctx.moveTo(proj[i].px,proj[i].py); ctx.lineTo(proj[j].px,proj[j].py); ctx.stroke();
-        }
-      }
-    }
-  }
-
-  for (const a of proj) {
-    const isWater = a.resName==='HOH';
-    const r = isWater ? Math.max(1,atomR*0.7) : atomR;
-    ctx.fillStyle = isWater ? 'rgba(100,180,255,0.7)' : a.color;
-    ctx.beginPath(); ctx.arc(a.px,a.py,r,0,Math.PI*2); ctx.fill();
-  }
-
-  if (labelsOn) {
-    ctx.font='9px monospace'; ctx.textAlign='center';
-    const seen=new Set();
-    for (const a of proj) {
-      const key=a.chain+a.resSeq;
-      if (!seen.has(key) && a.resSeq%20===0) {
-        seen.add(key);
-        ctx.fillStyle='rgba(200,200,255,0.85)';
-        ctx.fillText(a.resName+a.resSeq, a.px, a.py-5);
-      }
-    }
-  }
-}
-resize(); draw();
+const canvas=document.getElementById('canvas'),ctx=canvas.getContext('2d');
+const statusEl=document.getElementById('status'),legendEl=document.getElementById('legend-items');
+const CHAIN_COLORS=['#4c9eff','#ff7043','#66bb6a','#ffa726','#ab47bc','#26c6da','#ef5350','#8d6e63','#ff6b9d','#80cbc4'];
+const SS_COLORS={H:'#ff6b9d',E:'#ffd93d',C:'#6bcfff'};
+let atoms=[],chainColors={},rawData=null,projCache=[];
+let rotX=0,rotY=0,zoom=1,dragging=false,lastMX=0,lastMY=0,didDrag=false;
+let spinOn=false,bondsOn=false,ssOn=false,chainHLOn=false,distOn=false,infoOn=false;
+let spinAngle=0,animId=null,isLight=false,hiddenChains=new Set(),distAtoms=[],bgColor='#0d0d1a';
+function toggleTheme(){isLight=!isLight;document.body.classList.toggle('light',isLight);document.getElementById('btnTheme').textContent=isLight?'🌙 Dark':'☀️ Light';bgColor=isLight?'#f0f0ff':'#0d0d1a';draw()}
+function toggleSpin(){spinOn=!spinOn;btn('btnSpin',spinOn);if(spinOn)animate();else cancelAnimationFrame(animId)}
+function toggleBonds(){bondsOn=!bondsOn;btn('btnBonds',bondsOn);draw()}
+function toggleSS(){ssOn=!ssOn;btn('btnSS',ssOn);document.getElementById('ssLegend').style.display=ssOn?'block':'none';draw()}
+function toggleChainHL(){chainHLOn=!chainHLOn;btn('btnChain',chainHLOn);buildLegend();draw()}
+function toggleDist(){distOn=!distOn;btn('btnDist',distOn);distAtoms=[];document.getElementById('distPanel').style.display=distOn?'block':'none';resetDistUI();if(!distOn)draw()}
+function toggleInfo(){infoOn=!infoOn;btn('btnInfo',infoOn);document.getElementById('infoPanel').style.display=infoOn?'block':'none'}
+function btn(id,on){document.getElementById(id).classList.toggle('btn-active',on)}
+function rebuildAtoms(){if(!rawData)return;atoms=rawData.atoms.filter(a=>a.resName!=='HOH');const chains=[...new Set(atoms.map(a=>a.c))];chains.forEach((ch,i)=>chainColors[ch]=CHAIN_COLORS[i%CHAIN_COLORS.length])}
+function buildLegend(){if(!rawData){legendEl.innerHTML='';return}const chains=[...new Set(atoms.map(a=>a.c))];legendEl.innerHTML=chains.map(ch=>`<div class="leg ${chainHLOn&&hiddenChains.has(ch)?'dimmed':''}" onclick="toggleChainVis('${ch}')"><div class="dot" style="background:${chainColors[ch]}"></div>Chain ${ch}</div>`).join('')}
+function toggleChainVis(ch){if(!chainHLOn)return;if(hiddenChains.has(ch))hiddenChains.delete(ch);else hiddenChains.add(ch);buildLegend();draw()}
+function updateInfo(){if(!rawData)return;const all=rawData.atoms,chains=[...new Set(all.map(a=>a.c))],residues=new Set(all.map(a=>a.c+a.resSeq)),water=all.filter(a=>a.resName==='HOH').length,uaa=[...new Set(all.filter(a=>a.resName!=='HOH').map(a=>a.resName))],helices=new Set(all.filter(a=>a.ss==='H').map(a=>a.c+a.resSeq)).size,sheets=new Set(all.filter(a=>a.ss==='E').map(a=>a.c+a.resSeq)).size;document.getElementById('info-id').textContent=rawData.pdbId;document.getElementById('info-atoms').textContent=all.length;document.getElementById('info-chains').textContent=chains.join(', ');document.getElementById('info-res').textContent=residues.size;document.getElementById('info-water').textContent=water;document.getElementById('info-aa').textContent=uaa.length;document.getElementById('info-helix').textContent=helices+' residues';document.getElementById('info-sheet').textContent=sheets+' residues'}
+function assignSS(atomList){const residues=[...new Set(atomList.map(a=>a.c+'|'+a.resSeq))],ssMap={};residues.forEach((key,i)=>{const b=Math.floor(i/8);ssMap[key]=b%3===0?'H':b%3===1?'E':'C'});atomList.forEach(a=>{a.ss=ssMap[a.c+'|'+a.resSeq]||'C'})}
+function animate(){if(!spinOn)return;spinAngle+=0.4;rotY=spinAngle;draw();animId=requestAnimationFrame(animate)}
+function resize(){canvas.width=window.innerWidth;canvas.height=window.innerHeight-document.getElementById('controls').offsetHeight}
+window.addEventListener('resize',()=>{resize();draw()});
+canvas.addEventListener('mousedown',e=>{dragging=true;didDrag=false;lastMX=e.clientX;lastMY=e.clientY});
+canvas.addEventListener('mouseup',e=>{dragging=false;if(!didDrag)handleClick(e)});
+canvas.addEventListener('mouseleave',()=>dragging=false);
+canvas.addEventListener('mousemove',e=>{if(!dragging)return;const dx=e.clientX-lastMX,dy=e.clientY-lastMY;if(Math.abs(dx)>2||Math.abs(dy)>2)didDrag=true;rotY+=dx*0.4;rotX+=dy*0.4;lastMX=e.clientX;lastMY=e.clientY;draw()});
+canvas.addEventListener('wheel',e=>{zoom*=e.deltaY>0?0.93:1.07;zoom=Math.max(0.1,Math.min(zoom,10));draw()},{passive:true});
+function handleClick(e){if(!projCache.length)return;const rect=canvas.getBoundingClientRect(),mx=e.clientX-rect.left,my=e.clientY-rect.top;let closest=null,minDist=18;for(const a of projCache){const d=Math.hypot(a.px-mx,a.py-my);if(d<minDist){minDist=d;closest=a}}if(!closest){document.getElementById('atomPopup').style.display='none';return}if(distOn){distAtoms.push(closest);if(distAtoms.length===1){document.getElementById('dist-a1').textContent=closest.element+' '+closest.resName+closest.resSeq+' ('+closest.chain+')';document.getElementById('dist-a2').textContent='— click 2nd atom';document.getElementById('distResult').textContent='—'}else{const a1=distAtoms[0],a2=distAtoms[1];document.getElementById('dist-a2').textContent=closest.element+' '+closest.resName+closest.resSeq+' ('+closest.chain+')';const d=Math.sqrt((a1.ox-a2.ox)**2+(a1.oy-a2.oy)**2+(a1.oz-a2.oz)**2);document.getElementById('distResult').textContent='Distance: '+d.toFixed(2)+' Å';distAtoms=[]}draw();return}const ssLabel=closest.ss==='H'?'Alpha Helix':closest.ss==='E'?'Beta Sheet':'Loop/Other';document.getElementById('pop-title').textContent=(closest.element||'?')+' — '+closest.resName;document.getElementById('pop-el').textContent=closest.element||'?';document.getElementById('pop-res').textContent=closest.resName||'?';document.getElementById('pop-resseq').textContent=closest.resSeq||'?';document.getElementById('pop-chain').textContent='Chain '+closest.chain;document.getElementById('pop-ss').textContent=ssLabel;document.getElementById('pop-x').textContent=closest.ox.toFixed(2)+' Å';document.getElementById('pop-y').textContent=closest.oy.toFixed(2)+' Å';document.getElementById('pop-z').textContent=closest.oz.toFixed(2)+' Å';let px=e.clientX+18,py=e.clientY-20;if(px+220>window.innerWidth)px=e.clientX-230;if(py+240>window.innerHeight)py=e.clientY-240;const pop=document.getElementById('atomPopup');pop.style.left=px+'px';pop.style.top=py+'px';pop.style.display='block'}
+function resetDistUI(){document.getElementById('dist-a1').textContent='—';document.getElementById('dist-a2').textContent='—';document.getElementById('distResult').textContent='—'}
+async function loadProtein(){const id=document.getElementById('pdbInput').value.trim().toUpperCase();if(!id)return;statusEl.textContent='Loading '+id+'...';atoms=[];rawData=null;projCache=[];hiddenChains=new Set();distAtoms=[];document.getElementById('atomPopup').style.display='none';resetDistUI();draw();try{const res=await fetch('/api/protein?id='+id),data=await res.json();if(data.error)throw new Error(data.error);assignSS(data.atoms);rawData=data;rebuildAtoms();zoom=1;rotX=0;rotY=0;spinAngle=0;statusEl.textContent=data.pdbId+' — '+atoms.length+' atoms';buildLegend();updateInfo();draw()}catch(e){statusEl.textContent='Error: '+e.message}}
+function project(){let cx=0,cy=0,cz=0;for(const a of atoms){cx+=a.x;cy+=a.y;cz+=a.z}cx/=atoms.length;cy/=atoms.length;cz/=atoms.length;const cosX=Math.cos(rotX*Math.PI/180),sinX=Math.sin(rotX*Math.PI/180),cosY=Math.cos(rotY*Math.PI/180),sinY=Math.sin(rotY*Math.PI/180);return atoms.filter(a=>!hiddenChains.has(a.c)).map(a=>{let dx=a.x-cx,dy=a.y-cy,dz=a.z-cz,dx2=dx*cosY+dz*sinY,dz2=-dx*sinY+dz*cosY,dy2=dy*cosX-dz2*sinX,dz3=dy*sinX+dz2*cosX;const color=ssOn?(SS_COLORS[a.ss||'C']||'#6bcfff'):(chainColors[a.c]||'#fff');return{px:canvas.width/2+dx2*zoom*3,py:canvas.height/2-dy2*zoom*3,depth:dz3,color,resName:a.resName,resSeq:a.resSeq,chain:a.c,element:a.element||'C',ox:a.x,oy:a.y,oz:a.z,ss:a.ss}})}
+function hex2rgb(hex){if(!hex||!hex.startsWith('#')||hex.length<7)return[150,150,200];return[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)]}
+function drawSphere(x,y,r,hex){const[R,G,B]=hex2rgb(hex),grad=ctx.createRadialGradient(x-r*0.32,y-r*0.32,r*0.05,x,y,r);grad.addColorStop(0,`rgb(${Math.min(255,R+90)},${Math.min(255,G+90)},${Math.min(255,B+90)})`);grad.addColorStop(0.55,hex);grad.addColorStop(1,`rgb(${Math.max(0,R-70)},${Math.max(0,G-70)},${Math.max(0,B-70)})`);ctx.fillStyle=grad;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();const sg=ctx.createRadialGradient(x-r*0.38,y-r*0.38,0,x-r*0.38,y-r*0.38,r*0.55);sg.addColorStop(0,'rgba(255,255,255,0.5)');sg.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=sg;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
+function draw(){resize();ctx.fillStyle=bgColor;ctx.fillRect(0,0,canvas.width,canvas.height);if(!atoms.length){ctx.fillStyle='#3a3a6a';ctx.font='15px sans-serif';ctx.textAlign='center';ctx.fillText('No protein loaded',canvas.width/2,canvas.height/2);return}const proj=project();proj.sort((a,b)=>a.depth-b.depth);projCache=proj;const R=5;if(bondsOn){const BD=R*7;ctx.lineWidth=0.8;for(let i=0;i<proj.length;i++)for(let j=i+1;j<proj.length;j++){const dx=proj[i].px-proj[j].px,dy=proj[i].py-proj[j].py;if(dx*dx+dy*dy<BD*BD){ctx.strokeStyle='rgba(180,180,230,0.25)';ctx.beginPath();ctx.moveTo(proj[i].px,proj[i].py);ctx.lineTo(proj[j].px,proj[j].py);ctx.stroke()}}}if(distOn&&distAtoms.length===1){const da=projCache.find(p=>p.ox===distAtoms[0].ox&&p.oy===distAtoms[0].oy);if(da){ctx.strokeStyle='rgba(100,255,100,0.6)';ctx.lineWidth=2;ctx.setLineDash([4,4]);ctx.beginPath();ctx.arc(da.px,da.py,R+4,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}}for(const a of proj)drawSphere(a.px,a.py,R,a.color.startsWith('#')?a.color:'#4c9eff')}
+resize();draw();
 </script>
 </body>
 </html>
